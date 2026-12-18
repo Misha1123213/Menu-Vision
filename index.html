@@ -997,10 +997,7 @@
 
         const card = document.createElement("div");
         card.className = "category-card";
-        
-                card.dataset.catId = cat.id;
-        setupCategoryDrag(card, header, cat.id);
-
+        card.dataset.catId = cat.id;
 
         const header = document.createElement("div");
         header.className = "category-header";
@@ -1021,6 +1018,7 @@
         header.appendChild(hideCatBtn);
 
         card.appendChild(header);
+        setupCategoryDrag(card, header, cat.id);
 
         const list = document.createElement("ul");
         list.className = "items-list";
@@ -1059,9 +1057,6 @@
         addBtn.textContent = "+";
         addBtn.style.fontSize = "20px";
         addBtn.onclick = function() { openDbModal(cat.id); };
-        card.appendChild(addBtn);
-
-              addBtn.onclick = function() { openDbModal(cat.id); };
         card.appendChild(addBtn);
 
         grid.appendChild(card);
