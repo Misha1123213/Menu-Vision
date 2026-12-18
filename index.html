@@ -1029,8 +1029,6 @@
         addBtn.onclick = function() { openDbModal(cat.id); };
         card.appendChild(addBtn);
 
-        grid.appendChild(card);
-      });
               addBtn.onclick = function() { openDbModal(cat.id); };
         card.appendChild(addBtn);
 
@@ -1449,10 +1447,8 @@
     document.querySelectorAll("[data-mins]").forEach(function(btn) {
       btn.onclick = function() { startBreakMinutes(Number(btn.getAttribute("data-mins"))); };
     });
-
-    renderMenu();
-    checkBreakState();
-        function fitToScreen() {
+    
+  function fitToScreen() {
       const container = document.getElementById("app-container");
       container.style.transform = "none";
 
@@ -1469,6 +1465,8 @@
     }
 
     window.addEventListener("resize", fitToScreen);
+    renderMenu();
+    checkBreakState();
   </script>
 </body>
 </html>
