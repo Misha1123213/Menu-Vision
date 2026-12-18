@@ -124,22 +124,22 @@
       color: var(--text-main);
     }
 
-    #menu-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 28px;
-      flex-grow: 1;
-      align-content: start;
-    }
+    /* Контейнер категорий: максимум 2 широкие колонки по центру экрана */
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+}
 
-    .category-card {
-      background: var(--card-bg);
-      border-radius: 24px;
-      padding: 20px 24px;
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-    }
+/* Карточка категории в вашем персиково-кремовом стиле */
+.category-card {
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 24px;
+  padding: 24px 28px;
+}
 
     .category-header {
       display: flex;
@@ -152,13 +152,16 @@
       margin-bottom: 18px;
     }
 
-    .category-title {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      color: #FFFFFF;
-    }
-
+ /* Плашка с названием раздела */
+.category-title {
+  background: #C55830;
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
     .items-list {
       list-style: none;
       display: flex;
@@ -167,31 +170,57 @@
       padding: 0 6px;
     }
 
-    .menu-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 19px;
-      gap: 10px;
-    }
+  /* Строка отдельного блюда */
+.menu-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end; /* Цена прижимается к нижней строке названия */
+  gap: 10px;
+  padding: 12px 4px;
+  border-bottom: 1px solid rgba(182, 75, 40, 0.14); /* Лёгкая линия-разделитель */
+  color: #B64B28;
+  font-size: 17px;
+}
 
-    .item-name {
-      font-weight: 500;
-      color: var(--text-main);
-    }
+.item-name {
+  position: relative;
+  overflow: hidden;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.item-name::after {
+  content: " ........................................................................................................................";
+  position: absolute;
+  padding-left: 8px;
+  letter-spacing: 3px;
+  opacity: 0.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
     .item-dots {
       flex-grow: 1;
       border-bottom: 1px dashed var(--border);
       margin: 0 6px;
     }
-
-    .item-price {
-      font-weight: 700;
-      color: var(--text-main);
-      white-space: nowrap;
-    }
-
+      /* Убираем нижнюю линию у последнего блюда в карточке */
+.menu-item:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+/* На экранах меньше 768px (вертикальный телефон) перестраиваем в 1 колонку */
+@media (max-width: 768px) {
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Цена справа */
+.item-price {
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums; /* Цифры строго друг под другом */
+}
     .admin-only { display: none; }
     body.is-admin .admin-only { display: inline-flex; }
 
