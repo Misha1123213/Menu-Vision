@@ -602,6 +602,34 @@
         max-width: none;
       }
     }
+        /* Эффекты при перетаскивании карточек в режиме админа */
+    body.is-admin .category-header {
+      cursor: grab;
+      touch-action: none; /* Чтобы страница не дёргалась при удержании пальца на iPad */
+    }
+
+    .category-card.is-dragging {
+      opacity: 0.92;
+      transform: scale(1.03);
+      box-shadow: 0 18px 36px rgba(158, 71, 42, 0.35);
+      border: 2px solid var(--accent);
+      z-index: 60;
+      animation: iosJiggle 0.28s infinite ease-in-out alternate;
+    }
+
+    .category-card.drag-over-target {
+      outline: 2.5px dashed var(--accent);
+      outline-offset: 4px;
+      background: rgba(255, 255, 255, 0.82);
+      transform: scale(0.98);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    @keyframes iosJiggle {
+      from { transform: scale(1.03) rotate(-0.8deg); }
+      to   { transform: scale(1.03) rotate(0.8deg); }
+    }
+    
   </style>
 </head>
 <body>
@@ -969,6 +997,10 @@
 
         const card = document.createElement("div");
         card.className = "category-card";
+        
+                card.dataset.catId = cat.id;
+        setupCategoryDrag(card, header, cat.id);
+
 
         const header = document.createElement("div");
         header.className = "category-header";
@@ -1462,6 +1494,130 @@
         const scale = availableHeight / contentHeight;
         container.style.transform = "scale(" + scale.toFixed(4) + ")";
       }
+    }
+
+        let dragState = null;
+
+    function setupCategoryDrag(card, handle, catId) {
+      let holdTimer = null;
+
+      handle.addEventListener("pointerdown", function(e) {
+        if (!document.body.classList.contains("is-admin")) return;
+        if (e.target.closest("button")) return; // Не запускаем перетаскивание при клике на крестик
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+
+        holdTimer = setTimeout(function() {
+          startCategoryDrag(e, card, catId);
+        }, 450); // Задержка 0.45 сек как на iPhone
+
+        function cancelHold(ev) {
+          if (ev.type === "pointermove") {
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+              clearTimeout(holdTimer);
+              cleanupListeners();
+            }
+          } else {
+            clearTimeout(holdTimer);
+            cleanupListeners();
+          }
+        }
+
+        function cleanupListeners() {
+          window.removeEventListener("pointermove", cancelHold);
+          window.removeEventListener("pointerup", cancelHold);
+          window.removeEventListener("pointercancel", cancelHold);
+        }
+
+        window.addEventListener("pointermove", cancelHold);
+        window.addEventListener("pointerup", cancelHold);
+        window.addEventListener("pointercancel", cancelHold);
+      });
+    }
+
+    function startCategoryDrag(startEvent, card, catId) {
+      if (navigator.vibrate) navigator.vibrate(25); // Лёгкий тактильный отклик, если поддерживается
+
+      const rect = card.getBoundingClientRect();
+      const ghost = card.cloneNode(true);
+      ghost.classList.add("is-dragging");
+      ghost.style.position = "fixed";
+      ghost.style.left = rect.left + "px";
+      ghost.style.top = rect.top + "px";
+      ghost.style.width = rect.width + "px";
+      ghost.style.margin = "0";
+      ghost.style.pointerEvents = "none";
+      document.body.appendChild(ghost);
+
+      card.style.opacity = "0.28";
+
+      dragState = {
+        catId: catId,
+        sourceCard: card,
+        ghost: ghost,
+        offsetX: startEvent.clientX - rect.left,
+        offsetY: startEvent.clientY - rect.top,
+        targetCatId: null
+      };
+
+      window.addEventListener("pointermove", onCategoryDragMove);
+      window.addEventListener("pointerup", onCategoryDragEnd);
+      window.addEventListener("pointercancel", onCategoryDragEnd);
+    }
+
+    function onCategoryDragMove(e) {
+      if (!dragState) return;
+      e.preventDefault();
+
+      dragState.ghost.style.left = (e.clientX - dragState.offsetX) + "px";
+      dragState.ghost.style.top = (e.clientY - dragState.offsetY) + "px";
+
+      // Определяем, над какой карточкой сейчас палец/курсор
+      const elemBelow = document.elementFromPoint(e.clientX, e.clientY);
+      const targetCard = elemBelow ? elemBelow.closest(".category-card") : null;
+
+      document.querySelectorAll(".category-card.drag-over-target").forEach(function(el) {
+        el.classList.remove("drag-over-target");
+      });
+
+      if (targetCard && targetCard.dataset.catId && targetCard.dataset.catId !== dragState.catId) {
+        targetCard.classList.add("drag-over-target");
+        dragState.targetCatId = targetCard.dataset.catId;
+      } else {
+        dragState.targetCatId = null;
+      }
+    }
+
+    function onCategoryDragEnd() {
+      if (!dragState) return;
+
+      window.removeEventListener("pointermove", onCategoryDragMove);
+      window.removeEventListener("pointerup", onCategoryDragEnd);
+      window.removeEventListener("pointercancel", onCategoryDragEnd);
+
+      dragState.ghost.remove();
+      dragState.sourceCard.style.opacity = "";
+
+      document.querySelectorAll(".category-card.drag-over-target").forEach(function(el) {
+        el.classList.remove("drag-over-target");
+      });
+
+      // Если отпустили над другой категорией — меняем их порядок в массиве и сохраняем
+      if (dragState.targetCatId) {
+        const fromIndex = appData.categories.findIndex(function(c) { return c.id === dragState.catId; });
+        const toIndex = appData.categories.findIndex(function(c) { return c.id === dragState.targetCatId; });
+
+        if (fromIndex !== -1 && toIndex !== -1) {
+          const moved = appData.categories.splice(fromIndex, 1)[0];
+          appData.categories.splice(toIndex, 0, moved);
+          dragState = null;
+          saveData(); // Автоматически сохранит порядок и перерисует меню
+          return;
+        }
+      }
+
+      dragState = null;
     }
 
     window.addEventListener("resize", fitToScreen);
